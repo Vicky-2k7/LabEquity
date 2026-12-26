@@ -1,0 +1,148 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { match } from "./match.ts";
+for (let m = 0; m < 512; m++) {
+  const slots = ["a", "b", "c"].map((time) => ({
+    scope: "S",
+    time,
+    off: false,
+  }));
+  const rows = slots.map((_, i) => ({
+    times: slots.filter((_, j) => m & (1 << (3 * i + j))).map((s) => s.time),
+  }));
+  const a = match(rows, slots).filter(Boolean);
+  function best(i, free) {
+    if (i === 3) return 0;
+    return Math.max(
+      best(i + 1, free),
+      ...free
+        .filter((s) => rows[i].times.includes(s.time))
+        .map(
+          (s) =>
+            1 +
+            best(
+              i + 1,
+              free.filter((t) => s !== t),
+            ),
+        ),
+    );
+  }
+  assert.equal(a.length, best(0, slots));
+  assert.equal(new Set(a).size, a.length);
+}
+console.log("512 match cases passed");
+import { parse, infer } from "./intelligence.ts";
+assert.deepEqual(parse("voltage at 2 or 3 pm").available, ["14:00", "15:00"]);
+assert.deepEqual(parse("frequency tomorrow 4 pm").available, ["Day 2 · 16:00"]);
+assert.deepEqual(parse("not at 4 pm").available, []);
+assert.equal(parse("trigger and voltage").skill, "");
+assert.equal(
+  (
+    await infer("other", {
+      availability: async () => {
+        throw Error();
+      },
+    })
+  ).skill,
+  "",
+);
+assert.equal(
+  (
+    await infer("other", {
+      availability: async () => "available",
+      create: async () => ({ prompt: async () => "99", destroy() {} }),
+    })
+  ).skill,
+  "",
+);
+const b = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const p = await b.newPage();
+  p.setDefaultTimeout(3000);
+  p.on("dialog", (d) => d.accept());
+  p.on("pageerror", console.error);
+  await p.goto(new URL("LabEquity.html", import.meta.url).href);
+  const click = (t) => p.getByText(t, { exact: true }).first().click();
+  await p.waitForSelector("article");
+  await click("How matching works");
+  await p.getByText("Can someone swap?").waitFor();
+  await click("Hide explanation");
+  await click("Restore Scope 02");
+  assert.match(await p.locator(".headlineGain").innerText(), /3\/3/);
+  await click("Simulate fault on Scope 02");
+  await click("Open practice queue ↓");
+  const exported = p.waitForEvent("download");
+  await click("Export record ↓");
+  await exported;
+  assert.match(
+    await p.locator("article").first().innerText(),
+    /Scope 01 · 15:00/,
+  );
+  await click("Restore");
+  assert.equal(await p.getByText("Verify", { exact: true }).count(), 3);
+  await click("Verify");
+  await p.waitForSelector("text=Saved on this device");
+  await p.reload();
+  await p.waitForSelector("text=Undo");
+  await click("Report fault");
+  await click("Cancel slot");
+  await p.setViewportSize({ width: 360, height: 800 });
+  await click("+ Missed turn");
+  await p.fill("[name=name]", "Test");
+  await p.fill("[name=skill]", "Voltage");
+  await p.check('[value="17:00"]');
+  await click("Save");
+  await click("+ Slot");
+  await p.fill("[name=name]", "Scope X");
+  await p.check('[value="17:00"]');
+  await click("Save");
+  await p.waitForSelector("text=Scope X · 17:00");
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await click("Load demo");
+  await click("Lab analytics");
+  await p.locator(".studio .edge button").first().click();
+  assert.match(await p.locator(".headlineGain").innerText(), /3\/3/);
+  await click("Simulate fault on Scope 02");
+  await click("Report a missed skill");
+  await p.getByLabel("Anonymous student ID").fill("Z1");
+  await p
+    .getByLabel("Missed practice report")
+    .fill("I missed voltage at 4 pm tomorrow");
+  await click("Analyze report →");
+  assert.equal(
+    await p.getByLabel("Suggested skill").inputValue(),
+    "Read peak voltage",
+  );
+  await click("Confirm missed turn");
+  await p.getByText("No equipment offered").waitFor();
+  await click("Lab analytics");
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await click("Load demo");
+  await click("Report a missed skill");
+  await p.getByLabel("Missed practice report").fill("Something else");
+  await click("Analyze report →");
+  await p.getByText(/No clear skill/).waitFor();
+  await click("Restart demo");
+  await click("Restore Scope 02");
+  await click("Undo last change");
+  assert.match(await p.locator(".headlineGain").innerText(), /2\/3/);
+  await click("Why this slot?");
+  await p.locator(".studio").getByRole("button", { name: "Bala" }).click();
+  await p
+    .locator(".studio")
+    .getByRole("button", { name: "Day 2 · 14:00" })
+    .click();
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  console.log("browser passed");
+} finally {
+  await b.close();
+}

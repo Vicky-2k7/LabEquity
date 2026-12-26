@@ -1,0 +1,5 @@
+node_modules/
+dist/
+LabEquity.html
+.env*
+.vercel/
