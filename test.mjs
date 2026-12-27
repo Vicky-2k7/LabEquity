@@ -148,6 +148,24 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   console.log("browser passed");
+  await click("Analyze a report ↓");
+  await p.locator('input[type=date]').fill('2027-01-28')
+  const download=p.waitForEvent('download')
+  await click('Export schedule (.ics)')
+  assert.match((await download).suggestedFilename(),/ics$/)
+  await click('+ Slot');await click('Cancel')
+  let cipher
+  await p.route('**/api/workspace',async route=>{
+   const body=route.request().postDataJSON()
+   if(body.op==='save')cipher=body.cipher
+   await route.fulfill({json:body.op==='save'?{id:'sample',token:'secret'}:body.op==='read'?{cipher}:body.op==='draft'?{text:'Synthetic draft'}:{removed:true},headers:{'access-control-allow-origin':'*'}})
+  })
+  await click('Prepare evidence');await click('Generate draft')
+  await p.getByText(/AI draft ready/).waitFor()
+  await click('Save encrypted copy');await p.getByText(/Saved. Copy/).waitFor()
+  await click('New session')
+  await click('Restore cloud copy');await p.getByText(/Cloud copy restored/).waitFor()
+  await click('Delete cloud copy');await p.getByText(/Cloud copy deleted/).waitFor()
 } finally {
   await b.close();
 }

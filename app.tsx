@@ -1,3 +1,4 @@
+import {cloudReview} from "./cloud.js";
 import Review from "./Review";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -39,6 +40,16 @@ function App({ db, start }: { db?: IDBDatabase; start: Data }) {
       t.onabort = () => msg("Save failed");
     }
   }
+  const container=React.useRef<HTMLDivElement>(null)
+  const active=React.useRef<any>(null)
+  active.current={data,save,n,v}
+  React.useEffect(()=>cloudReview(container.current,"LabEquity",()=>active.current.data,(next:any)=>{
+    const text=(s:any)=>typeof s==="string" && s.length>0 && s.length<=200
+    if(!Array.isArray(next.rows)||!Array.isArray(next.slots)||next.rows.length>300||next.slots.length>300||
+      next.rows.some((r:any)=>!text(r.name)||!text(r.skill)||!Array.isArray(r.times)||r.times.some((t:string)=>!times.includes(t))||(r.done!==undefined&&!text(r.done)))||
+      next.slots.some((s:any)=>!text(s.scope)||!times.includes(s.time)||typeof s.off!=="boolean"))throw Error()
+    active.current.save(next.rows,next.slots)
+  },()=>{const {data,n,v}=active.current;return data.rows.length+" requests, "+n+" scheduled, "+v+" verified, "+data.slots.filter((s:any)=>s.off).length+" offline slots."},"Draft a lab handover"),[])
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
@@ -282,6 +293,7 @@ function App({ db, start }: { db?: IDBDatabase; start: Data }) {
           </p>
         </section>
       </div>
+      <div ref={container}/>
       <footer>
         <p>One skill per student across two days. Use anonymous IDs.</p>
         <section>
