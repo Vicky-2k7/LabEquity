@@ -30,7 +30,12 @@ for (let m = 0; m < 512; m++) {
   assert.equal(a.length, best(0, slots));
   assert.equal(new Set(a).size, a.length);
 }
-console.log("512 match cases passed");
+const benches = ["A","B","C"].map(scope => ({scope,time:"14:00",off:scope==="B"}));
+const shared = {skill:"trigger",times:["14:00"]};
+const roster = [{...shared,name:"A",done:"A · 14:00"}, {...shared,name:"B"}, {...shared,name:"C"}];
+assert.deepEqual(match(roster, benches), [undefined,benches[2],undefined]);
+assert.deepEqual(match(roster, benches.slice(0,2)), [undefined,undefined,undefined]);
+console.log("512 graphs and 2 reservation scenarios passed");
 import { parse, infer } from "./intelligence.ts";
 assert.deepEqual(parse("voltage at 2 or 3 pm").available, ["14:00", "15:00"]);
 assert.deepEqual(parse("frequency tomorrow 4 pm").available, ["Day 2 · 16:00"]);
