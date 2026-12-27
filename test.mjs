@@ -151,3 +151,7 @@ try {
 } finally {
   await b.close();
 }
+
+assert.deepEqual(parse('5 volts at 3 pm').available,['15:00'])
+assert.deepEqual(parse('scope 2 frequency 4 Hz').available,[])
+assert.deepEqual(parse('5 students at 4 pm tomorrow').available,['Day 2 · 16:00'])

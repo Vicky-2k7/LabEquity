@@ -43,8 +43,8 @@ export function parse(text: string) {
     ...text.matchAll(/\b(1[4-7]|[2-5])(?::00)?\s*(pm)?\b/gi),
   ].filter(
     (m) =>
-      !/(day\s*|:)$/i.test(text.slice(0, m.index)) &&
-      !/^:\d/.test(text.slice(m.index! + m[0].length)),
+      !/((?:day|scope|group|bench|room|channel)\s*|:)$/i.test(text.slice(0, m.index)) &&
+      !/^(:\d|\s*(?:volts?|mv|v|khz|hz|mhz|ms|seconds?|students?|hours?|minutes?)\b)/i.test(text.slice(m.index! + m[0].length)),
   );
   const numeric = parsed.map((m) => (+m[1] < 12 ? +m[1] + 12 : +m[1]));
   const range = /\d(?:[:.]00)?\s*(?:pm)?\s*(?:to|[-–])\s*\d/i.test(text);
