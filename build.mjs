@@ -19,3 +19,5 @@ fs.writeFileSync(
 );
 fs.mkdirSync("dist", { recursive: true });
 fs.copyFileSync("LabEquity.html", "dist/index.html");
+
+fs.copyFileSync('model.js','dist/model.js')
