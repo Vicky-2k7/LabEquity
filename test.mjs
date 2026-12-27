@@ -160,7 +160,7 @@ try {
    if(body.op==='save')cipher=body.cipher
    await route.fulfill({json:body.op==='save'?{id:'sample',token:'secret'}:body.op==='read'?{cipher}:body.op==='draft'?{text:'Synthetic draft'}:{removed:true},headers:{'access-control-allow-origin':'*'}})
   })
-  await click('Prepare evidence');await click('Generate draft')
+  await click('Prepare evidence');await click('Generate draft');await p.getByText(/Template ready|AI draft ready/).waitFor();await click('Cloud AI')
   await p.getByText(/AI draft ready/).waitFor()
   await click('Save encrypted copy');await p.getByText(/Saved. Copy/).waitFor()
   await click('New session')
