@@ -8,7 +8,7 @@ export default function Review({
 }: {
   rows: Entry[];
   slots: Slot[];
-  plan: Slot[];
+  plan: (Slot | undefined)[];
   toggle: (name: string) => void;
 }) {
   const [help, H] = useState(false);
@@ -30,6 +30,22 @@ export default function Review({
   );
   const lab = slots.find((s) => s.scope === "Scope 02") || slots[0];
   const action = failed || lab;
+  const [day,setDay]=useState("");
+  function calendar(){
+    const stamp=(date:Date)=>date.toISOString().slice(0,19).replace(/[-:]/g,"")+"Z";
+    const escape=(s:string)=>s.replace(/\\/g,"\\\\").replace(/[\r\n]/g," ").replace(/[;,]/g,"\\$&");
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//LabEquity//Practice//EN"];
+    plan.forEach((slot,i)=>{
+      if(!slot||rows[i].done)return;
+      const start=new Date(day+"T"+slot.time.slice(-5)+":00+05:30");
+      if(slot.time.startsWith("Day 2"))start.setUTCDate(start.getUTCDate()+1);
+      lines.push("BEGIN:VEVENT","UID:"+crypto.randomUUID()+"@labequity","DTSTAMP:"+stamp(new Date()),"DTSTART:"+stamp(start),"DTEND:"+stamp(new Date(+start+3600000)),"SUMMARY:"+escape(slot.scope+" / "+rows[i].skill),"END:VEVENT");
+    });
+    lines.push("END:VCALENDAR","");
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/calendar"}));
+    link.download="lab-hours.ics";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
   function exportData() {
     const url = URL.createObjectURL(
       new Blob(
@@ -222,6 +238,9 @@ export default function Review({
       </div>
       <div id="board">
         <h2>Instructor workspace</h2>
+        <label>First lab date (IST) <input type="date" value={day} onChange={e=>setDay(e.target.value)} /></label>
+        <button onClick={calendar} disabled={!day||!plan.some(Boolean)}>Export schedule (.ics)</button>
+        <small> Scheduled turns only. Student names omitted.</small>
         <p>
           Log a skill, test a swap or inspect unused equipment. Both schedules
           update immediately. The comparison includes verified turns in both
